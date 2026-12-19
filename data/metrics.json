@@ -1,0 +1,36 @@
+{
+ "events": 492,
+ "attack_events": 63,
+ "alerts": 10,
+ "flagged_events": 10,
+ "true_positive_alert_events": 10,
+ "false_positive_alert_events": 0,
+ "alert_precision": 1.0,
+ "incident_recall": 1.0,
+ "per_attack_type_caught": {
+  "brute_force": true,
+  "dormant_account": true,
+  "exfiltration": true,
+  "impossible_travel": true,
+  "off_hours_admin": true,
+  "password_spray": true,
+  "port_scan": true,
+  "privilege_escalation": true
+ },
+ "alerts_by_severity": {
+  "critical": 4,
+  "high": 4,
+  "medium": 2,
+  "low": 0
+ },
+ "alerts_by_rule": {
+  "brute_force": 2,
+  "dormant_account": 1,
+  "exfiltration": 2,
+  "impossible_travel": 1,
+  "off_hours_admin": 1,
+  "password_spray": 1,
+  "port_scan": 1,
+  "privilege_escalation": 1
+ }
+}
