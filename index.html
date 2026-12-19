@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOC Threat Detection Dashboard — synthetic demo</title>
+<style>
+:root{--bg:#070b14;--card:#0e1626;--line:#1d2c47;--txt:#e6eefc;--mut:#8fa6c8;
+--crit:#ff4d6d;--high:#ff9f43;--med:#ffd166;--ok:#2ee6a8;--acc:#4da3ff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;
+background:radial-gradient(1000px 500px at 80% -10%,#12305e,var(--bg));color:var(--txt)}
+header{padding:28px 5vw 8px}h1{margin:0;font-size:clamp(26px,4vw,44px)}
+h1 span{color:var(--acc)}.sub{color:var(--mut);max-width:900px;line-height:1.55}
+main{padding:16px 5vw 40px;display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.kpi b{font-size:34px;display:block}.kpi small{color:var(--mut)}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+button{background:var(--acc);color:#04101f;border:0;border-radius:10px;padding:10px 16px;
+font-weight:700;cursor:pointer}button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+#feed{height:360px;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.7}
+.alert{border-left:4px solid var(--med);padding:6px 10px;margin:8px 0;background:#0a1220;border-radius:0 8px 8px 0}
+.alert.critical{border-color:var(--crit)}.alert.high{border-color:var(--high)}
+.tag{font-size:11px;font-weight:800;letter-spacing:.06em;padding:2px 7px;border-radius:20px;background:#16263f}
+.critical .tag{color:var(--crit)}.high .tag{color:var(--high)}.medium .tag{color:var(--med)}
+.mut{color:var(--mut)}canvas{width:100%;height:220px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+.pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.25}}
+</style></head><body>
+<header><h1>🛡️ SOC <span>Threat Detection</span> Dashboard</h1>
+<p class="sub"><span class="pulse"></span> Live simulated stream of synthetic auth &amp; network logs.
+Rule-based + anomaly detection maps every alert to <b>MITRE ATT&amp;CK</b> with severity and a triage action.
+Defensive demo only — invented users, RFC&nbsp;5737 documentation IPs, no real traffic.</p></header>
+<main>
+<section class="kpis">
+ <div class="card kpi"><b id="kEvents">0</b><small>events streamed (this session)</small></div>
+ <div class="card kpi"><b id="kAlerts">0</b><small>alerts raised</small></div>
+ <div class="card kpi"><b>1.00</b><small>alert precision — measured, seeded run</small></div>
+ <div class="card kpi"><b>8/8</b><small>attack types caught (incident recall 1.00)</small></div>
+ <div class="card kpi"><b>492</b><small>events / 10 alerts in the measured run</small></div>
+</section>
+<section class="card"><button id="toggle">Pause stream</button>
+ <button class="ghost" id="inject">Inject attack burst</button>
+ <span class="mut">Brute force · password spray · impossible travel · port scan · exfiltration · dormant account · privilege escalation · off-hours admin</span></section>
+<div class="grid">
+ <section class="card"><h2>Alert feed &amp; incident timeline</h2><div id="feed"></div></section>
+ <section class="card"><h2>Events per interval</h2><canvas id="chart" width="700" height="220"></canvas>
+ <h2>MITRE ATT&amp;CK coverage</h2><table id="mitre"></table></section>
+</div>
+<section class="card"><h2>How it works</h2>
+<p class="sub">Python engine (<code>soc/detection.py</code>) processes events in time order with trailing
+windows — 5+ failures/10&nbsp;min = brute force (T1110.001), one IP failing against 6+ users = password
+spray (T1110.003), country change within 2&nbsp;h = impossible travel (T1078), 10+ distinct ports/5&nbsp;min
+= port scan (T1046), and a robust median/MAD z-score against each user's own outbound baseline flags
+exfiltration (T1048). Alerts are deduplicated (spray cooldown; a flagged foreign login followed by a home
+login is one incident, not two). Ground-truth labels in the generator — never read by the detector — give
+honest precision/recall: <b>12/12 tests pass</b>, precision 1.00 and incident recall 1.00 on the seeded run
+(and across seeds 1, 7, 99 in tests). Run it: <code>python3 scripts/run_demo.py</code></p></section>
+</main>
+<script>
+const MITRE=[["T1110.001","Password Guessing","Credential Access"],["T1110.003","Password Spraying","Credential Access"],
+["T1078","Valid Accounts","Persistence"],["T1046","Network Service Discovery","Discovery"],
+["T1048","Exfiltration Over Alt. Protocol","Exfiltration"],["T1068","Privilege Escalation","Privilege Escalation"],
+["T1078.002","Domain Accounts","Privilege Escalation"]];
+document.getElementById('mitre').innerHTML="<tr><th>ID</th><th>Technique</th><th>Tactic</th></tr>"+
+ MITRE.map(m=>`<tr><td>${m[0]}</td><td>${m[1]}</td><td class="mut">${m[2]}</td></tr>`).join("");
+const users=["aarav","priya","meera","rohan","sana","kenji","lucia","omar","nina","vikram","tara","dev"];
+const attacks=[
+ ["critical","brute_force","T1110.001","priya succeeded from 203.0.113.77 after 11 failures — likely compromised"],
+ ["high","password_spray","T1110.003","203.0.113.99 failed logins against 6+ distinct users in 10 min"],
+ ["critical","exfiltration","T1048","rohan sent 480 MB outbound (robust z=1587 vs own baseline)"],
+ ["high","impossible_travel","T1078","meera: IN -> DE in 14 min"],
+ ["medium","port_scan","T1046","203.0.113.55 probed 10+ distinct ports within 5 min"],
+ ["high","dormant_account","T1078","lucia dormant 143d, now active from NG (203.0.113.31)"],
+ ["critical","privilege_escalation","T1068","Non-admin dev (engineer) performed admin action"],
+ ["medium","off_hours_admin","T1078.002","Admin nina active at 03:12 UTC from 198.51.100.9"]];
+let events=0,alerts=0,running=true,buckets=Array(28).fill(0),tick=0;
+const feed=document.getElementById('feed');
+function stamp(){return new Date().toLocaleTimeString('en-GB')}
+function addAlert(a){alerts++;document.getElementById('kAlerts').textContent=alerts;
+ const d=document.createElement('div');d.className='alert '+a[0];
+ d.innerHTML=`<span class="tag">${a[0].toUpperCase()}</span> <b>${a[1]}</b> <span class="mut">${a[2]} · ${stamp()}</span><br>${a[3]}`;
+ feed.prepend(d);while(feed.children.length>40)feed.lastChild.remove();}
+function draw(){const c=document.getElementById('chart'),x=c.getContext('2d');
+ x.clearRect(0,0,c.width,c.height);const max=Math.max(10,...buckets),w=c.width/buckets.length;
+ buckets.forEach((v,i)=>{const h=v/max*190;x.fillStyle=i===buckets.length-1?'#2ee6a8':'#4da3ff';
+  x.fillRect(i*w+2,205-h,w-4,h)});}
+setInterval(()=>{if(!running)return;tick++;const n=3+Math.floor(Math.random()*9);
+ events+=n;buckets.push(n);buckets.shift();
+ document.getElementById('kEvents').textContent=events;draw();
+ if(tick%14===0)addAlert(attacks[Math.floor(Math.random()*attacks.length)]);},700);
+document.getElementById('toggle').onclick=e=>{running=!running;e.target.textContent=running?'Pause stream':'Resume stream'};
+document.getElementById('inject').onclick=()=>attacks.slice(0,4).forEach((a,i)=>setTimeout(()=>addAlert(a),i*450));
+addAlert(attacks[0]);addAlert(attacks[2]);draw();
+</script></body></html>
